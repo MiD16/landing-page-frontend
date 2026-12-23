@@ -8,7 +8,7 @@ A modern, responsive landing page built with React, TypeScript, and TailwindCSS 
 - **Fully Responsive**: Mobile-first approach, works perfectly on all devices
 - **Smooth Animations**: Framer Motion animations with intersection observer for scroll reveals
 - **Sticky Navbar**: Navigation with smooth scrolling to sections
-- **Contact Form**: Functional form with validation (console.log for now)
+- **Contact Form**: Sends messages to the Django backend with loading and error states
 - **Docker Support**: Complete Docker setup for easy deployment
 - **TypeScript**: Full type safety throughout the application
 - **Performance Optimized**: Built with Vite for fast development and production builds
@@ -30,9 +30,8 @@ src/
 │   ├── layout/          # Layout components (Navbar, Footer)
 │   ├── sections/        # Page sections (Hero, Projects, etc.)
 │   └── ui/              # Reusable UI components (Button, Card, etc.)
-├── config/              # Configuration files (theme, constants)
 ├── hooks/               # Custom React hooks
-├── assets/              # Static assets (images, fonts)
+├── services/            # Backend API client
 ├── App.tsx              # Main application component
 ├── main.tsx             # Application entry point
 └── index.css            # Global styles with Tailwind
@@ -43,7 +42,7 @@ src/
 
 ### Colors
 
-All colors are defined in `src/config/theme.ts`:
+All colors are defined in the Tailwind `@theme` block in `src/index.css`:
 
 - **Primary**: `#1A1A1A` - Main text and headings
 - **Secondary**: `#F5F5F5` - Alternative backgrounds
@@ -182,23 +181,19 @@ The landing page includes the following sections:
 
 ### Changing Colors
 
-Edit `src/config/theme.ts` to update the color palette:
+Edit the `@theme` block in `src/index.css` to update the color palette:
 
-```typescript
-export const theme = {
-  colors: {
-    primary: "#1A1A1A",
-    accent: "#C9A86A",
-    // ... more colors
-  }
-};
+```css
+@theme {
+  --color-primary: #1A1A1A;
+  --color-accent: #C9A86A;
+  /* ... more colors */
+}
 ```
 
 ### Updating Content
 
-Each section component contains its own data. For example:
-- Projects: `src/components/sections/ProjectsSection.tsx`
-- Clients: `src/components/sections/ClientsSection.tsx`
+Section content (company info, projects, clients) is managed in the Django admin and fetched through `src/services/api.ts`. Set `VITE_API_BASE_URL` in `.env` to point at the backend API.
 
 ### Adding New Sections
 
