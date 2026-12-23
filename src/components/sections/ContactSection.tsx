@@ -1,8 +1,10 @@
-import { useState, type FormEvent, useEffect } from 'react';
+import { useState, type FormEvent, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Section, Button } from '../ui';
 import { useInView } from '../../hooks/useInView';
-import { api, type CompanyInfo } from '../../services/api';
+import { useCompanyInfo } from '../../hooks/useCompanyInfo';
+import { staggerContainer, itemVariants } from '../ui/motion';
+import { api } from '../../services/api';
 
 interface FormData {
   name: string;
@@ -12,7 +14,7 @@ interface FormData {
 
 const ContactSection = () => {
   const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.1 });
-  const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
+  const { companyInfo } = useCompanyInfo();
   const [formData, setFormData] = useState<FormData>({
     name: '',
     email: '',
@@ -20,19 +22,14 @@ const ContactSection = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
+  const [isError, setIsError] = useState(false);
+  const messageTimer = useRef<number | null>(null);
 
-  useEffect(() => {
-    const fetchCompanyInfo = async () => {
-      try {
-        const data = await api.getCompanyInfo();
-        setCompanyInfo(data);
-      } catch (err) {
-        console.error('Failed to load company information:', err);
-      }
-    };
-
-    fetchCompanyInfo();
+  useEffect(() => () => {
+    if (messageTimer.current !== null) window.clearTimeout(messageTimer.current);
   }, []);
+
+  const containerVariants = staggerContainer(0.2);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -46,41 +43,25 @@ const ContactSection = () => {
     e.preventDefault();
     setIsSubmitting(true);
     setSubmitMessage('');
+    if (messageTimer.current !== null) window.clearTimeout(messageTimer.current);
 
     try {
       await api.submitContactMessage(formData);
+      setIsError(false);
       setSubmitMessage('Thank you! We will get back to you soon.');
       setFormData({ name: '', email: '', message: '' });
     } catch (err) {
-      setSubmitMessage('Failed to send message. Please try again.');
+      setIsError(true);
+      setSubmitMessage(err instanceof Error ? err.message : 'Failed to send message. Please try again.');
       console.error('Failed to submit contact message:', err);
     } finally {
       setIsSubmitting(false);
     }
 
     // Clear message after 5 seconds
-    setTimeout(() => {
+    messageTimer.current = window.setTimeout(() => {
       setSubmitMessage('');
     }, 5000);
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: 'easeOut' as const },
-    },
   };
 
   return (
@@ -191,7 +172,11 @@ const ContactSection = () => {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-green-50 border border-green-200 rounded-lg text-green-700 text-center"
+                className={`p-4 border rounded-lg text-center ${
+                  isError
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : 'bg-green-50 border-green-200 text-green-700'
+                }`}
               >
                 {submitMessage}
               </motion.div>
@@ -206,15 +191,15 @@ const ContactSection = () => {
         >
           <div>
             <h4 className="text-lg font-semibold text-primary mb-2">Email</h4>
-            <p className="text-text-light">{companyInfo?.contact_email || 'hello@archstudio.com'}</p>
+            <p className="text-text-light">{companyInfo?.contact_email || '—'}</p>
           </div>
           <div>
             <h4 className="text-lg font-semibold text-primary mb-2">Phone</h4>
-            <p className="text-text-light">{companyInfo?.contact_phone || '+1 (555) 123-4567'}</p>
+            <p className="text-text-light">{companyInfo?.contact_phone || '—'}</p>
           </div>
           <div>
             <h4 className="text-lg font-semibold text-primary mb-2">Address</h4>
-            <p className="text-text-light">{companyInfo?.contact_address || '123 Architecture Ave, Design City'}</p>
+            <p className="text-text-light">{companyInfo?.contact_address || '—'}</p>
           </div>
         </motion.div>
       </motion.div>

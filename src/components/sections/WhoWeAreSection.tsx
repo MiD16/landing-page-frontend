@@ -1,44 +1,14 @@
-import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Section } from '../ui';
 import { useInView } from '../../hooks/useInView';
-import { api, type CompanyInfo } from '../../services/api';
+import { useCompanyInfo } from '../../hooks/useCompanyInfo';
+import { staggerContainer, itemVariants } from '../ui/motion';
 
 const WhoWeAreSection = () => {
   const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.2 });
-  const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
+  const { companyInfo } = useCompanyInfo();
 
-  useEffect(() => {
-    const fetchCompanyInfo = async () => {
-      try {
-        const data = await api.getCompanyInfo();
-        setCompanyInfo(data);
-      } catch (err) {
-        console.error('Failed to load company information:', err);
-      }
-    };
-
-    fetchCompanyInfo();
-  }, []);
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: 'easeOut' as const },
-    },
-  };
+  const containerVariants = staggerContainer(0.2);
 
   return (
     <Section id="who-we-are" backgroundColor="alt">
@@ -60,15 +30,21 @@ const WhoWeAreSection = () => {
           </p>
           <div className="grid grid-cols-3 gap-6">
             <div>
-              <h4 className="text-3xl font-bold text-accent mb-2">{companyInfo?.years_experience || '20'}+</h4>
+              <h4 className="text-3xl font-bold text-accent mb-2">
+                {companyInfo ? `${companyInfo.years_experience}+` : '—'}
+              </h4>
               <p className="text-text-light text-sm">Years Experience</p>
             </div>
             <div>
-              <h4 className="text-3xl font-bold text-accent mb-2">{companyInfo?.projects_completed || '150'}+</h4>
+              <h4 className="text-3xl font-bold text-accent mb-2">
+                {companyInfo ? `${companyInfo.projects_completed}+` : '—'}
+              </h4>
               <p className="text-text-light text-sm">Projects Completed</p>
             </div>
             <div>
-              <h4 className="text-3xl font-bold text-accent mb-2">{companyInfo?.total_built_area || '500K'}</h4>
+              <h4 className="text-3xl font-bold text-accent mb-2">
+                {companyInfo?.total_built_area || '—'}
+              </h4>
               <p className="text-text-light text-sm">Total Built Area</p>
             </div>
           </div>
@@ -80,6 +56,7 @@ const WhoWeAreSection = () => {
             <img
               src={companyInfo?.who_we_are_image || "/images/who-we-are.jpg"}
               alt="Architecture team working"
+              loading="lazy"
               className="w-full h-auto object-cover"
               onError={(e) => {
                 e.currentTarget.src = "/images/who-we-are.jpg";

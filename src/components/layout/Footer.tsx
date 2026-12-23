@@ -1,22 +1,8 @@
-import { useState, useEffect } from 'react';
-import { api, type CompanyInfo } from '../../services/api';
+import { useCompanyInfo } from '../../hooks/useCompanyInfo';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
-
-  useEffect(() => {
-    const fetchCompanyInfo = async () => {
-      try {
-        const data = await api.getCompanyInfo();
-        setCompanyInfo(data);
-      } catch (err) {
-        console.error('Failed to load company information:', err);
-      }
-    };
-
-    fetchCompanyInfo();
-  }, []);
+  const { companyInfo } = useCompanyInfo();
 
   const footerLinks = [
     {

@@ -15,6 +15,7 @@ const Card: React.FC<CardProps> = ({ image, fallbackImage, title, description, c
         <img
           src={image || fallbackImage} 
           alt={title} 
+          loading="lazy"
           className="w-full h-64 object-cover transform group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {
             if (e.currentTarget.src !== window.location.origin + fallbackImage) {

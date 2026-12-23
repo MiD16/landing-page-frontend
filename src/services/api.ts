@@ -54,22 +54,39 @@ export interface ContactMessage {
   created_at?: string;
 }
 
-interface PaginatedResponse<T> {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
+function extractErrorMessage(errorData: unknown, fallback: string): string {
+  if (errorData && typeof errorData === 'object') {
+    const data = errorData as Record<string, unknown>;
+    if (typeof data.detail === 'string') return data.detail;
+    for (const value of Object.values(data)) {
+      if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
+      if (typeof value === 'string') return value;
+    }
+  }
+  return fallback;
 }
+
+// Shared in-flight request so every section uses one GET /company/ per page load.
+let companyInfoRequest: Promise<CompanyInfo> | null = null;
 
 // API calls
 export const api = {
   // Get company information
-  getCompanyInfo: async (): Promise<CompanyInfo> => {
-    const response = await fetch(`${API_BASE_URL}/company/`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch company info: ${response.statusText}`);
+  getCompanyInfo: (): Promise<CompanyInfo> => {
+    if (!companyInfoRequest) {
+      companyInfoRequest = fetch(`${API_BASE_URL}/company/`)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Failed to fetch company info: ${response.statusText}`);
+          }
+          return response.json() as Promise<CompanyInfo>;
+        })
+        .catch((err) => {
+          companyInfoRequest = null;
+          throw err;
+        });
     }
-    return response.json();
+    return companyInfoRequest;
   },
 
   // Get all projects
@@ -78,8 +95,7 @@ export const api = {
     if (!response.ok) {
       throw new Error(`Failed to fetch projects: ${response.statusText}`);
     }
-    const data: PaginatedResponse<Project> = await response.json();
-    return data.results;
+    return response.json();
   },
 
   // Get all clients
@@ -88,8 +104,7 @@ export const api = {
     if (!response.ok) {
       throw new Error(`Failed to fetch clients: ${response.statusText}`);
     }
-    const data: PaginatedResponse<Client> = await response.json();
-    return data.results;
+    return response.json();
   },
 
   // Submit contact message
@@ -103,7 +118,12 @@ export const api = {
     });
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);
-      throw new Error(errorData?.message || `Failed to submit contact message: ${response.statusText}`);
+      throw new Error(
+        extractErrorMessage(
+          errorData,
+          `Failed to submit contact message: ${response.statusText}`
+        )
+      );
     }
     return response.json();
   },

@@ -1,28 +1,9 @@
-import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '../ui';
-import { api, type CompanyInfo } from '../../services/api';
+import { useCompanyInfo } from '../../hooks/useCompanyInfo';
 
 const HeroSection = () => {
-  const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchCompanyInfo = async () => {
-      try {
-        const data = await api.getCompanyInfo();
-        setCompanyInfo(data);
-      } catch (err) {
-        setError('Failed to load company information');
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCompanyInfo();
-  }, []);
+  const { companyInfo, loading, error } = useCompanyInfo();
 
   const scrollToProjects = () => {
     const element = document.getElementById('projects');
@@ -46,7 +27,7 @@ const HeroSection = () => {
     return (
       <section className="min-h-screen flex items-center justify-center">
         <div className="text-center text-red-500">
-          <p>{error}</p>
+          <p>Failed to load company information</p>
         </div>
       </section>
     );

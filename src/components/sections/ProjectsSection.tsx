@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Section, Card } from '../ui';
 import { useInView } from '../../hooks/useInView';
+import { staggerContainer, itemVariants } from '../ui/motion';
 import { api, type Project } from '../../services/api';
 
 const ProjectsSection = () => {
@@ -21,24 +22,7 @@ const ProjectsSection = () => {
     fetchProjects();
   }, []);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: 'easeOut' as const },
-    },
-  };
+  const containerVariants = staggerContainer(0.15);
 
   return (
     <Section id="projects">
@@ -69,7 +53,7 @@ const ProjectsSection = () => {
             <motion.div key={project.id} variants={itemVariants}>
               <Card
                 image={project.image}
-                fallbackImage={`/images/projects/${project.id}.jpg`}
+                fallbackImage="/images/placeholder.svg"
                 title={project.title}
                 description={project.description}
               />
